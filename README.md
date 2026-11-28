@@ -13,6 +13,7 @@ A RESTful Task Tracker API built with Java and Spring Boot to create, manage, up
 - **Build Tool:** Maven
 - **Database:** PostgreSQL 17 (Docker Compose); H2 in-memory for tests
 - **Hosting:** AWS EC2 (Ubuntu 24.04), Nginx, Let's Encrypt HTTPS
+- **Infrastructure as Code:** Terraform (server, firewall, IP), Ansible (server setup)
 
 ## Run Locally
 
@@ -134,7 +135,7 @@ How a change reaches the live server:
 4. `deploy.sh` pulls the new image, restarts the app and waits until it is healthy.
 5. CI checks `/actuator/health` over HTTPS.
 
-Files on the server (copies are kept in this repo):
+Files on the server (Ansible creates them; copies are kept in this repo):
 
 | What | On the server | In this repo |
 |---|---|---|
@@ -149,6 +150,48 @@ GitHub secrets used by the Deploy job: `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`.
 
 Redeploy by hand: **Actions → CI → Run workflow** on `main`.
 
+## Infrastructure as Code
+
+The AWS server is built and set up by code, not by hand:
+
+| Folder | Tool | What it does |
+|---|---|---|
+| `infra/terraform` | Terraform | Creates the server (EC2 t3.small, Ubuntu 24.04, encrypted disk), its firewall, its SSH key and the permanent IP |
+| `infra/ansible` | Ansible | Sets the server up: updates, swap, ufw, fail2ban, Docker, Nginx, the app files and the deploy key |
+
+Rebuild the server from scratch:
+
+```bash
+# 1. Build the server (needs AWS access: aws login)
+cd infra/terraform
+terraform init
+terraform apply
+
+# 2. Set it up (inventory.ini points at the permanent IP)
+cd ../ansible
+ansible-playbook playbook.yml
+
+# 3. One manual step: the HTTPS certificate
+ssh -t ubuntu@54.79.45.185 sudo certbot --nginx --redirect -d devops-test-task.duckdns.org
+```
+
+Notes:
+
+- The permanent IP (`54.79.45.185`) was made by hand in Step 6. Terraform adopted it with an `import` block, and `prevent_destroy` stops it from ever being deleted.
+- Terraform's state file (`terraform.tfstate`) stays on the machine that ran Terraform and is never committed. Without it, Terraform forgets what it built.
+- The database password is generated on the server by Ansible and never leaves it.
+- Ansible is safe to run again and again: a second run reports `changed=0`.
+
+Back up and restore the database:
+
+```bash
+# Backup (saved on your computer)
+ssh ubuntu@54.79.45.185 'cd /opt/task-tracker && docker compose exec -T db pg_dump -U tasks -d tasks --data-only' > tasks-backup.sql
+
+# Restore (on a fresh server, after the app has started once and created the table)
+ssh ubuntu@54.79.45.185 'cd /opt/task-tracker && docker compose exec -T db psql -U tasks -d tasks -v ON_ERROR_STOP=1' < tasks-backup.sql
+```
+
 ## Roadmap
 
 - [x] Step 0 – Workstation setup (WSL, Java, Docker, SSH)
@@ -158,7 +201,7 @@ Redeploy by hand: **Actions → CI → Run workflow** on `main`.
 - [x] Step 4 – Docker & Docker Compose
 - [x] Step 5 – CI with GitHub Actions
 - [x] Step 6 – Cloud server & CD
-- [ ] Step 7 – Infrastructure as Code (Terraform, Ansible)
+- [x] Step 7 – Infrastructure as Code (Terraform, Ansible)
 - [ ] Step 8 – Monitoring & logging (Prometheus, Grafana)
 - [ ] Step 9 – Kubernetes basics
 - [ ] Step 10 – Wrap-up
