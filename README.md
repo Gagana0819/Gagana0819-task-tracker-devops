@@ -150,22 +150,6 @@ GitHub secrets used by the Deploy job: `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`.
 
 Redeploy by hand: **Actions → CI → Run workflow** on `main`.
 
-## Roadmap
-
-- [x] Step 0 – Workstation setup (WSL, Java, Docker, SSH)
-- [x] Step 1 – Build the app
-- [x] Step 2 – Git & GitHub workflow
-- [x] Step 3 – Linux & shell basics
-- [x] Step 4 – Docker & Docker Compose
-- [x] Step 5 – CI with GitHub Actions
-- [x] Step 6 – Cloud server & CD
-- [x] Step 7 – Infrastructure as Code (Terraform, Ansible)
-- [ ] Step 8 – Monitoring & logging (Prometheus, Grafana)
-- [ ] Step 9 – Kubernetes basics
-- [ ] Step 10 – Wrap-up
-
----
-
 ## Infrastructure as Code
 
 The AWS server is built and set up by code, not by hand:
@@ -208,5 +192,20 @@ ssh ubuntu@54.79.45.185 'cd /opt/task-tracker && docker compose exec -T db pg_du
 ssh ubuntu@54.79.45.185 'cd /opt/task-tracker && docker compose exec -T db psql -U tasks -d tasks -v ON_ERROR_STOP=1' < tasks-backup.sql
 ```
 
+## Roadmap
+
+- [x] Step 0 – Workstation setup (WSL, Java, Docker, SSH)
+- [x] Step 1 – Build the app
+- [x] Step 2 – Git & GitHub workflow
+- [x] Step 3 – Linux & shell basics
+- [x] Step 4 – Docker & Docker Compose
+- [x] Step 5 – CI with GitHub Actions
+- [x] Step 6 – Cloud server & CD
+- [x] Step 7 – Infrastructure as Code (Terraform, Ansible)
+- [ ] Step 8 – Monitoring & logging (Prometheus, Grafana)
+- [ ] Step 9 – Kubernetes basics
+- [ ] Step 10 – Wrap-up
+
+---
 
 **Project:** Task Tracker API · **Status:** In Development
