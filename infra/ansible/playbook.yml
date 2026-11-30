@@ -168,7 +168,30 @@
         state: absent
       notify: Reload nginx
 
-    # ---------- Start the app ----------
+        # ---------- Keep Actuator pages private ----------
+    - name: Nginx rules that keep Actuator pages private (only health is public)
+      ansible.builtin.copy:
+        dest: /etc/nginx/snippets/task-tracker-private.conf
+        mode: "0644"
+        content: |
+          # Only the health check is public. Metrics and other Actuator pages stay private.
+          location = /actuator/health {
+              proxy_pass http://127.0.0.1:8080;
+          }
+
+          location /actuator {
+              return 404;
+          }
+      notify: Reload nginx
+
+    - name: The site uses those rules
+      ansible.builtin.lineinfile:
+        path: /etc/nginx/sites-available/task-tracker
+        insertbefore: '^\s*location / \{'
+        line: "    include snippets/task-tracker-private.conf;"
+      notify: Reload nginx
+
+# ---------- Start the app ----------
     - name: Start the app (deploy.sh pulls the image and waits until it is healthy)
       ansible.builtin.command: /opt/task-tracker/deploy.sh
       changed_when: false # safe to run any time: it only restarts what changed
