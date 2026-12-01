@@ -107,7 +107,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
-      url: https://devops-test-task.duckdns.org/api/tasks
+      url: https://devops-test-task.duckdns.org/
     concurrency:
       group: production
       cancel-in-progress: false
