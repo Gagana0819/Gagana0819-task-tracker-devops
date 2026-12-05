@@ -127,6 +127,7 @@
         group: ubuntu
         mode: "0644"
         directory_mode: "0755"
+      notify: Restart Prometheus
 
     - name: Copy the Grafana settings and dashboard from the repo (deploy/aws/grafana)
       ansible.builtin.copy:
@@ -222,3 +223,8 @@
 
     - name: Reload nginx
       ansible.builtin.shell: nginx -t && systemctl reload nginx
+
+    - name: Restart Prometheus
+      ansible.builtin.command: docker compose restart prometheus
+      args:
+        chdir: /opt/task-tracker
