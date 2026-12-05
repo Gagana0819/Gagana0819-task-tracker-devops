@@ -1,0 +1,14 @@
+# Prometheus reads the app's numbers every 15 seconds
+# and checks the alert rules every 15 seconds.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: task-tracker
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["app:8080"]

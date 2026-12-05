@@ -14,6 +14,7 @@ A RESTful Task Tracker API built with Java and Spring Boot to create, manage, up
 - **Database:** PostgreSQL 17 (Docker Compose); H2 in-memory for tests
 - **Hosting:** AWS EC2 (Ubuntu 24.04), Nginx, Let's Encrypt HTTPS
 - **Infrastructure as Code:** Terraform (server, firewall, IP), Ansible (server setup)
+- **Monitoring:** Prometheus, Grafana (on the server, private)
 
 ## Run Locally
 
@@ -142,6 +143,8 @@ Files on the server (Ansible creates them; copies are kept in this repo):
 | App + PostgreSQL | `/opt/task-tracker/compose.yaml` | `deploy/aws/compose.yaml` |
 | Deploy script | `/opt/task-tracker/deploy.sh` | `deploy/aws/deploy.sh` |
 | Nginx + HTTPS | `/etc/nginx/sites-available/task-tracker` | `deploy/aws/nginx-task-tracker.conf` |
+| Prometheus + alert rules | `/opt/task-tracker/prometheus/` | `deploy/aws/prometheus/` |
+| Grafana + dashboard | `/opt/task-tracker/grafana/` | `deploy/aws/grafana/` |
 | Secrets | `/opt/task-tracker/.env` (mode 600) | not committed (see `.env.example`) |
 
 Security: SSH keys only (no passwords), fail2ban, ufw (ports 22/80/443), app bound to `127.0.0.1:8080` behind Nginx, Let's Encrypt certificate renewed automatically.
@@ -192,6 +195,35 @@ ssh ubuntu@54.79.45.185 'cd /opt/task-tracker && docker compose exec -T db pg_du
 ssh ubuntu@54.79.45.185 'cd /opt/task-tracker && docker compose exec -T db psql -U tasks -d tasks -v ON_ERROR_STOP=1' < tasks-backup.sql
 ```
 
+## Monitoring
+
+Prometheus and Grafana run on the server next to the app (same `compose.yaml`). They listen on `127.0.0.1` only, so they are **not** on the internet. Open them through an SSH tunnel:
+
+```bash
+ssh -N -L 9090:localhost:9090 -L 3000:localhost:3000 ubuntu@54.79.45.185
+```
+
+Then open http://localhost:9090 (Prometheus) and http://localhost:3000 (Grafana).
+
+| Part | What it does |
+|---|---|
+| App metrics | `/actuator/prometheus` (Micrometer). Nginx blocks it from the internet; only `/actuator/health` is public |
+| Prometheus | Reads the metrics every 15 s, keeps them for 15 days and checks the alert rules |
+| Grafana | **Task Tracker** dashboard: app up, visits per second, 5xx errors, response time, Java memory |
+| Alerts | `TaskTrackerDown` (app unreachable for 1 min) and `TaskTrackerServerErrors` (5xx errors for 5 min), shown on the Prometheus **Alerts** page |
+
+Grafana's data source and dashboard are loaded from files in `deploy/aws/grafana`, so a rebuilt server gets the same dashboard. The Grafana admin password is set at the first login and kept in the `grafanadata` volume.
+
+Read the logs on the server:
+
+```bash
+cd /opt/task-tracker
+docker compose logs --tail 50 app           # the app's last 50 lines
+docker compose logs -f app                  # follow live (Ctrl+C to stop)
+sudo tail -n 20 /var/log/nginx/access.log   # every visit to the site
+sudo tail -n 20 /var/log/nginx/error.log    # Nginx problems
+journalctl -u ssh --since today             # SSH logins
+```
 ## Roadmap
 
 - [x] Step 0 – Workstation setup (WSL, Java, Docker, SSH)
@@ -202,7 +234,7 @@ ssh ubuntu@54.79.45.185 'cd /opt/task-tracker && docker compose exec -T db psql 
 - [x] Step 5 – CI with GitHub Actions
 - [x] Step 6 – Cloud server & CD
 - [x] Step 7 – Infrastructure as Code (Terraform, Ansible)
-- [ ] Step 8 – Monitoring & logging (Prometheus, Grafana)
+- [x] Step 8 – Monitoring & logging (Prometheus, Grafana)
 - [ ] Step 9 – Kubernetes basics
 - [ ] Step 10 – Wrap-up
 

@@ -1,0 +1,21 @@
+# Alert rules: Prometheus raises an alert when one of these stays true.
+groups:
+  - name: task-tracker
+    rules:
+      - alert: TaskTrackerDown
+        expr: up{job="task-tracker"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The Task Tracker app is down"
+          description: "Prometheus could not read the app's numbers for 1 minute."
+
+      - alert: TaskTrackerServerErrors
+        expr: sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The Task Tracker app is returning server errors (5xx)"
+          description: "More than 1 server error every 10 seconds, for 5 minutes."

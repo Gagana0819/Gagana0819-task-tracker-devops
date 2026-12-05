@@ -119,6 +119,25 @@
         - { name: compose.yaml, mode: "0644" }
         - { name: deploy.sh, mode: "0755" }
 
+    - name: Copy the Prometheus config from the repo (deploy/aws/prometheus)
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../deploy/aws/prometheus/"
+        dest: /opt/task-tracker/prometheus/
+        owner: ubuntu
+        group: ubuntu
+        mode: "0644"
+        directory_mode: "0755"
+      notify: Restart Prometheus
+
+    - name: Copy the Grafana settings and dashboard from the repo (deploy/aws/grafana)
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../deploy/aws/grafana/"
+        dest: /opt/task-tracker/grafana/
+        owner: ubuntu
+        group: ubuntu
+        mode: "0644"
+        directory_mode: "0755"
+
     - name: Create .env with a new random database password (first time only)
       ansible.builtin.shell: |
         umask 077
@@ -168,7 +187,7 @@
         state: absent
       notify: Reload nginx
 
-        # ---------- Keep Actuator pages private ----------
+    # ---------- Keep Actuator pages private ----------
     - name: Nginx rules that keep Actuator pages private (only health is public)
       ansible.builtin.copy:
         dest: /etc/nginx/snippets/task-tracker-private.conf
@@ -191,7 +210,7 @@
         line: "    include snippets/task-tracker-private.conf;"
       notify: Reload nginx
 
-# ---------- Start the app ----------
+    # ---------- Start the app ----------
     - name: Start the app (deploy.sh pulls the image and waits until it is healthy)
       ansible.builtin.command: /opt/task-tracker/deploy.sh
       changed_when: false # safe to run any time: it only restarts what changed
@@ -204,3 +223,8 @@
 
     - name: Reload nginx
       ansible.builtin.shell: nginx -t && systemctl reload nginx
+
+    - name: Restart Prometheus
+      ansible.builtin.command: docker compose restart prometheus
+      args:
+        chdir: /opt/task-tracker
