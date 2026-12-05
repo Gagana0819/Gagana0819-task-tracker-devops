@@ -1,0 +1,8 @@
+# Grafana loads every dashboard file from this folder.
+apiVersion: 1
+
+providers:
+  - name: task-tracker
+    type: file
+    options:
+      path: /etc/grafana/dashboards

@@ -128,6 +128,15 @@
         mode: "0644"
         directory_mode: "0755"
 
+    - name: Copy the Grafana settings and dashboard from the repo (deploy/aws/grafana)
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../deploy/aws/grafana/"
+        dest: /opt/task-tracker/grafana/
+        owner: ubuntu
+        group: ubuntu
+        mode: "0644"
+        directory_mode: "0755"
+
     - name: Create .env with a new random database password (first time only)
       ansible.builtin.shell: |
         umask 077
