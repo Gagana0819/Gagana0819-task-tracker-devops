@@ -15,6 +15,7 @@ A RESTful Task Tracker API built with Java and Spring Boot to create, manage, up
 - **Hosting:** AWS EC2 (Ubuntu 24.04), Nginx, Let's Encrypt HTTPS
 - **Infrastructure as Code:** Terraform (server, firewall, IP), Ansible (server setup)
 - **Monitoring:** Prometheus, Grafana (on the server, private)
+- **Kubernetes:** kind (local practice cluster), cloud-provider-kind (Ingress)
 
 ## Run Locally
 
@@ -224,6 +225,52 @@ sudo tail -n 20 /var/log/nginx/access.log   # every visit to the site
 sudo tail -n 20 /var/log/nginx/error.log    # Nginx problems
 journalctl -u ssh --since today             # SSH logins
 ```
+
+## Kubernetes (local, with kind)
+
+The `k8s/` folder runs the same app and database in a local Kubernetes cluster made with [kind](https://kind.sigs.k8s.io/) (Kubernetes inside Docker). This is for practice on a laptop; the live site still runs on the AWS server.
+
+| File | What it creates |
+|---|---|
+| `k8s/namespace.yaml` | The `task-tracker` namespace (a "room" for everything below) |
+| `k8s/postgres.yaml` | PostgreSQL: a 1 GiB disk (PVC), a Deployment and the `db` Service |
+| `k8s/config.yaml` | ConfigMap `app-config` with the app's normal settings (the database address) |
+| `k8s/app.yaml` | The app: 2 replicas of the GHCR image, health probes, CPU/memory settings, safe rolling updates, and the `app` Service |
+| `k8s/ingress.yaml` | Ingress: sends web visitors to the `app` Service |
+
+The database password is **not** in Git. It lives in a Secret made with `kubectl`.
+
+```bash
+# 1. Create the cluster (Docker Desktop must be running)
+kind create cluster --name task-tracker
+
+# 2. The namespace and the password Secret
+kubectl apply -f k8s/namespace.yaml
+kubectl create secret generic postgres-credentials -n task-tracker \
+  --from-literal=POSTGRES_DB=tasks --from-literal=POSTGRES_USER=tasks \
+  --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 16)"
+
+# 3. Everything else
+kubectl apply -f k8s/
+kubectl get pods -n task-tracker
+
+# 4. Open it: a quick tunnel...
+kubectl port-forward -n task-tracker svc/app 8081:8080   # then http://localhost:8081/api/tasks
+
+# ...or through the Ingress (run the helper in a second terminal first)
+sudo cloud-provider-kind
+curl http://$(kubectl get ingress app -n task-tracker -o jsonpath='{.status.loadBalancer.ingress[0].ip}')/api/tasks
+```
+
+Useful commands:
+
+```bash
+kubectl rollout restart deployment/app -n task-tracker   # rolling update, no downtime
+kubectl rollout history deployment/app -n task-tracker   # list versions
+kubectl rollout undo deployment/app -n task-tracker      # go back one version
+kubectl logs -n task-tracker deploy/app --tail=20        # the app's logs
+kind delete cluster --name task-tracker                  # remove the whole cluster
+```
 ## Roadmap
 
 - [x] Step 0 – Workstation setup (WSL, Java, Docker, SSH)
@@ -235,7 +282,7 @@ journalctl -u ssh --since today             # SSH logins
 - [x] Step 6 – Cloud server & CD
 - [x] Step 7 – Infrastructure as Code (Terraform, Ansible)
 - [x] Step 8 – Monitoring & logging (Prometheus, Grafana)
-- [ ] Step 9 – Kubernetes basics
+- [x] Step 9 – Kubernetes basics
 - [ ] Step 10 – Wrap-up
 
 ---
