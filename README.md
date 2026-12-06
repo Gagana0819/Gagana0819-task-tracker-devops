@@ -15,6 +15,33 @@ A Task Tracker built with Java and Spring Boot: a REST API plus a simple web pag
 - **Clear completed** removes all finished tasks at once
 - Plain HTML, CSS and JavaScript served by Spring Boot (`src/main/resources/static`), no build step
 
+## Architecture
+
+```mermaid
+flowchart LR
+  dev["Laptop (WSL, Git)"] -->|"pull request"| gh["GitHub repo"]
+  gh --> ci["GitHub Actions: Build & test, Docker image"]
+  ci -->|"push image"| ghcr[("GHCR image registry")]
+  ci -->|"Deploy job (SSH)"| app
+  visitor["Visitor"] -->|"HTTPS"| nginx
+  subgraph aws["AWS EC2 server (Terraform + Ansible)"]
+    nginx["Nginx + Let's Encrypt"] --> app["Spring Boot app"]
+    app --> db[("PostgreSQL 17")]
+    prom["Prometheus + alerts"] -->|"reads metrics"| app
+    graf["Grafana"] --> prom
+  end
+  ghcr -->|"docker compose pull"| app
+  ghcr -.->|"same image"| kind["kind cluster on the laptop (Kubernetes practice)"]
+```
+
+How a change goes live:
+
+1. Work on a feature branch and open a pull request.
+2. GitHub Actions builds the app, runs the tests, builds the Docker image and smoke-tests it.
+3. After the merge to `main`, the image is pushed to GHCR (tags `sha-<commit>` and `latest`).
+4. The Deploy job logs in to the server over SSH and runs `deploy`: pull the new image, restart the app, wait until it is healthy.
+5. A last check calls the live site over HTTPS. Prometheus and Grafana keep watching it after that.
+
 ## Tech Stack
 
 - **Java:** 21
@@ -297,6 +324,30 @@ kubectl rollout undo deployment/app -n task-tracker      # go back one version
 kubectl logs -n task-tracker deploy/app --tail=20        # the app's logs
 kind delete cluster --name task-tracker                  # remove the whole cluster
 ```
+
+## Shut down and rebuild (cost control)
+
+The server costs money while it runs (EC2 t3.small, 20 GB disk and a public IP). A monthly AWS budget alert warns by email before the bill grows. To stop all costs:
+
+```bash
+# 1. Back up the database (see "Back up and restore the database" above)
+ssh ubuntu@54.79.45.185 'cd /opt/task-tracker && docker compose exec -T db pg_dump -U tasks -d tasks --data-only' > tasks-backup.sql
+
+# 2. Allow the permanent IP to be deleted: in infra/terraform/main.tf set
+#    prevent_destroy = false   (an unused IP still costs money)
+
+# 3. Delete everything Terraform built (type "yes" when asked)
+cd infra/terraform
+terraform destroy
+```
+
+After that:
+
+- In the AWS console (Sydney region), check that there are no instances, volumes or Elastic IPs left.
+- The live site is offline, and the Deploy job on `main` fails until a server exists again.
+
+To rebuild later: remove the old `import` block from `main.tf` (that IP is gone), run `terraform apply` and use the new IP from `terraform output` in `infra/ansible/inventory.ini`, the Deploy job in `.github/workflows/ci.yml`, the DuckDNS record and the `DEPLOY_KNOWN_HOSTS` secret. Then follow "Infrastructure as Code" above and restore the backup.
+
 ## Roadmap
 
 - [x] Step 0 – Workstation setup (WSL, Java, Docker, SSH)
@@ -309,7 +360,7 @@ kind delete cluster --name task-tracker                  # remove the whole clus
 - [x] Step 7 – Infrastructure as Code (Terraform, Ansible)
 - [x] Step 8 – Monitoring & logging (Prometheus, Grafana)
 - [x] Step 9 – Kubernetes basics
-- [ ] Step 10 – Wrap-up
+- [x] Step 10 – Wrap-up
 
 ---
 
