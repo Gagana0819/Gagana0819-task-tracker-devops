@@ -1,0 +1,81 @@
+# The Task Tracker app.
+# It uses the same image that GitHub Actions built and pushed to GHCR.
+
+# 1) Run 2 copies of the app and keep them running.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+  namespace: task-tracker
+spec:
+  replicas: 2
+    # Update safely: start 1 new pod first, never go below 2 ready pods.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: task-tracker
+  template:
+    metadata:
+      labels:
+        app: task-tracker
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/gagana0819/gagana0819-task-tracker-devops:sha-5d4a291
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: app-config
+          env:
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: POSTGRES_USER
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: POSTGRES_PASSWORD
+
+          # How much CPU and memory the app needs (requests)
+          # and the most memory it may use (limit).
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              memory: 512Mi
+          # "Are you ready for visitors?" No = no traffic is sent to this pod.
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          # "Are you still alive?" No (3 times) = restart this pod.
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 3
+---
+# 2) Give the app a fixed name inside the cluster: "app".
+apiVersion: v1
+kind: Service
+metadata:
+  name: app
+  namespace: task-tracker
+spec:
+  selector:
+    app: task-tracker
+  ports:
+    - port: 8080
+      targetPort: 8080

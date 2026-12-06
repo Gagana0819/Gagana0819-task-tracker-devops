@@ -1,0 +1,19 @@
+# The front door: send web visitors to the "app" Service.
+# cloud-provider-kind (running on the laptop) gives this door an address.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: app
+  namespace: task-tracker
+spec:
+  ingressClassName: cloud-provider-kind
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: app
+                port:
+                  number: 8080
