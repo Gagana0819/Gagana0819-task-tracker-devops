@@ -28,9 +28,10 @@ spec:
           image: ghcr.io/gagana0819/gagana0819-task-tracker-devops:sha-5d4a291
           ports:
             - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: app-config
           env:
-            - name: SPRING_DATASOURCE_URL
-              value: jdbc:postgresql://db:5432/tasks
             - name: SPRING_DATASOURCE_USERNAME
               valueFrom:
                 secretKeyRef:

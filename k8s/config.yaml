@@ -1,0 +1,9 @@
+# Settings for the app that are NOT secret.
+# The app reads every key here as an environment variable.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: task-tracker
+data:
+  SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/tasks
