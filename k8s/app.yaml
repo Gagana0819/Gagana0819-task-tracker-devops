@@ -9,6 +9,12 @@ metadata:
   namespace: task-tracker
 spec:
   replicas: 2
+    # Update safely: start 1 new pod first, never go below 2 ready pods.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels:
       app: task-tracker
