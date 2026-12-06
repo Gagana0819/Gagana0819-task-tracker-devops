@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task Tracker</title>
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+<main class="page">
+
+  <header class="top">
+    <h1>Task Tracker</h1>
+    <p id="summary" class="summary"></p>
+  </header>
+
+  <noscript>
+    <p class="error">This page needs JavaScript. The raw data is at <a href="/api/tasks">/api/tasks</a>.</p>
+  </noscript>
+
+  <p id="error" class="error" role="alert" hidden></p>
+
+  <form id="add-form" class="add" autocomplete="off">
+    <div class="add-row">
+      <label class="field grow">
+        <span>New task</span>
+        <input id="add-title" type="text" maxlength="200" required placeholder="What needs doing?">
+      </label>
+      <label class="field">
+        <span>Priority</span>
+        <select id="add-priority">
+          <option value="LOW">Low</option>
+          <option value="MEDIUM" selected>Medium</option>
+          <option value="HIGH">High</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Due date</span>
+        <input id="add-due" type="date">
+      </label>
+      <button type="submit" class="primary">Add task</button>
+    </div>
+    <details id="add-notes-box" class="notes-box">
+      <summary>Add notes</summary>
+      <textarea id="add-notes" rows="3" maxlength="2000" aria-label="Notes" placeholder="Details, links, steps..."></textarea>
+    </details>
+  </form>
+
+  <div class="toolbar">
+    <div class="filters" role="group" aria-label="Show tasks">
+      <button type="button" data-filter="all" aria-pressed="true">All <span data-count="all"></span></button>
+      <button type="button" data-filter="active" aria-pressed="false">Active <span data-count="active"></span></button>
+      <button type="button" data-filter="done" aria-pressed="false">Done <span data-count="done"></span></button>
+    </div>
+    <label class="field inline push">
+      <span>Search</span>
+      <input id="search" type="search" placeholder="Title or notes">
+    </label>
+    <label class="field inline">
+      <span>Sort</span>
+      <select id="sort">
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+        <option value="due">Due date</option>
+        <option value="priority">Priority</option>
+        <option value="title">Title (A-Z)</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="table-wrap">
+    <table class="tasks">
+      <thead>
+        <tr>
+          <th class="col-done"><span class="sr-only">Done</span></th>
+          <th class="col-title">Title</th>
+          <th class="col-priority">Priority</th>
+          <th class="col-due">Due</th>
+          <th class="col-created">Created</th>
+          <th class="col-actions"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody id="rows">
+        <tr class="empty"><td colspan="6">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="bottom">
+    <button type="button" id="clear-done" class="danger-text" disabled>Clear completed</button>
+    <span>JSON API: <a href="/api/tasks">/api/tasks</a></span>
+  </footer>
+
+</main>
+</body>
+</html>

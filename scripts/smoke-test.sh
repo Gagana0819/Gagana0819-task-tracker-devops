@@ -18,6 +18,7 @@ check() {
 }
 
 check "health is up" 200 "$BASE_URL/actuator/health"
+check "web page" 200 "$BASE_URL/"
 check "create task" 201 -X POST "$BASE_URL/api/tasks" \
       -H "Content-Type: application/json" -d '{"title":"smoke test"}'
 check "list tasks" 200 "$BASE_URL/api/tasks"

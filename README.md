@@ -1,10 +1,19 @@
 # Task Tracker API
 
-A RESTful Task Tracker API built with Java and Spring Boot to create, manage, update, and delete tasks.
+A Task Tracker built with Java and Spring Boot: a REST API plus a simple web page to create, manage, update, and delete tasks.
 
 [![CI](https://github.com/Gagana0819/Gagana0819-task-tracker-devops/actions/workflows/ci.yml/badge.svg)](https://github.com/Gagana0819/Gagana0819-task-tracker-devops/actions/workflows/ci.yml)
 
-**Live:** https://devops-test-task.duckdns.org/api/tasks
+**Live:** https://devops-test-task.duckdns.org/ (web page) · https://devops-test-task.duckdns.org/api/tasks (API)
+
+## Features
+
+- Add tasks with a **priority** (Low / Medium / High), an optional **due date** and optional **notes**
+- Tasks past their due date are marked **overdue**; tasks due today are marked **today**
+- **Filter** (All / Active / Done), **search** titles and notes, **sort** by newest, oldest, due date, priority or title
+- **Edit** a task in place (Edit button or double-click the title), tick it done, delete it
+- **Clear completed** removes all finished tasks at once
+- Plain HTML, CSS and JavaScript served by Spring Boot (`src/main/resources/static`), no build step
 
 ## Tech Stack
 
@@ -39,7 +48,7 @@ Run the application:
 java -jar target/task-tracker-0.0.1-SNAPSHOT.jar
 ```
 
-The application will run on the default port `8080`.
+The application will run on the default port `8080`. Open http://localhost:8080 for the web page.
 
 ## API Endpoints
 
@@ -50,6 +59,23 @@ The application will run on the default port `8080`.
 | GET | `/api/tasks/{id}` | 200 OK |
 | PUT | `/api/tasks/{id}` | 200 OK |
 | DELETE | `/api/tasks/{id}` | 204 No Content |
+| DELETE | `/api/tasks/completed` | 204 No Content (deletes all done tasks) |
+
+A task in JSON:
+
+```json
+{
+  "id": 7,
+  "title": "Renew the HTTPS certificate",
+  "done": false,
+  "notes": "certbot renew --dry-run first",
+  "priority": "HIGH",
+  "dueDate": "2026-12-24",
+  "createdAt": "2026-12-01T05:30:00Z"
+}
+```
+
+Only `title` is required when you create or update a task (max 200 characters). `notes` can be up to 2000 characters, `priority` is `LOW`, `MEDIUM` (default) or `HIGH`, and `dueDate` is `YYYY-MM-DD`. `PUT` replaces the whole task, so send every field you want to keep.
 
 ## Configuration
 

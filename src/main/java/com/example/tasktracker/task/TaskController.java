@@ -2,6 +2,7 @@ package com.example.tasktracker.task;
 
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,7 +31,7 @@ public class TaskController {
 
     @GetMapping
     public List<Task> list() {
-        return repository.findAll();
+        return repository.findAll(Sort.by("id"));
     }
 
     @GetMapping("/{id}")
@@ -41,14 +42,23 @@ public class TaskController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED) // 201
     public Task create(@Valid @RequestBody TaskRequest request) {
-        return repository.save(new Task(request.title(), Boolean.TRUE.equals(request.done())));
+        return repository.save(new Task(
+                request.title(),
+                request.isDone(),
+                request.cleanNotes(),
+                request.priorityOrDefault(),
+                request.dueDate()));
     }
 
+    /** Replaces the whole task: fields left out of the JSON go back to their defaults. */
     @PutMapping("/{id}")
     public Task update(@PathVariable Long id, @Valid @RequestBody TaskRequest request) {
         Task task = findOr404(id);
         task.setTitle(request.title());
-        task.setDone(Boolean.TRUE.equals(request.done()));
+        task.setDone(request.isDone());
+        task.setNotes(request.cleanNotes());
+        task.setPriority(request.priorityOrDefault());
+        task.setDueDate(request.dueDate());
         return repository.save(task);
     }
 
@@ -56,6 +66,13 @@ public class TaskController {
     @ResponseStatus(HttpStatus.NO_CONTENT) // 204
     public void delete(@PathVariable Long id) {
         repository.delete(findOr404(id));
+    }
+
+    /** Deletes every finished task. Spring picks this over "/{id}" because the path is an exact match. */
+    @DeleteMapping("/completed")
+    @ResponseStatus(HttpStatus.NO_CONTENT) // 204
+    public void deleteCompleted() {
+        repository.deleteByDoneTrue();
     }
 
     private Task findOr404(Long id) {
