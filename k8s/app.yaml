@@ -1,14 +1,14 @@
 # The Task Tracker app.
 # It uses the same image that GitHub Actions built and pushed to GHCR.
 
-# 1) Run 1 copy of the app and keep it running.
+# 1) Run 2 copies of the app and keep them running.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: app
   namespace: task-tracker
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: task-tracker
@@ -35,6 +35,30 @@ spec:
                 secretKeyRef:
                   name: postgres-credentials
                   key: POSTGRES_PASSWORD
+
+          # How much CPU and memory the app needs (requests)
+          # and the most memory it may use (limit).
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              memory: 512Mi
+          # "Are you ready for visitors?" No = no traffic is sent to this pod.
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          # "Are you still alive?" No (3 times) = restart this pod.
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 3
 ---
 # 2) Give the app a fixed name inside the cluster: "app".
 apiVersion: v1
