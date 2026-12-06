@@ -1,0 +1,6 @@
+# A namespace is a "room" in the cluster.
+# Everything for Task Tracker lives in this room.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: task-tracker
