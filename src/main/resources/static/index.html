@@ -3,16 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
   <title>Task Tracker</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230e0e10'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' fill='none' stroke='%23ececee' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="app.css">
   <script src="app.js" defer></script>
 </head>
 <body>
 <main class="page">
 
-  <header class="top">
-    <h1>Task Tracker</h1>
-    <p id="summary" class="summary"></p>
+  <header class="hero">
+    <div class="hero-text">
+      <p id="today" class="dateline"></p>
+      <h1>Task Tracker</h1>
+      <p id="mood" class="mood">Loading your tasks...</p>
+    </div>
+    <div class="ring" role="img" id="ring" aria-label="Progress">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="ring-track" cx="60" cy="60" r="52"></circle>
+        <circle class="ring-fill" id="ring-fill" cx="60" cy="60" r="52"></circle>
+      </svg>
+      <div class="ring-label">
+        <strong id="ring-percent">0%</strong>
+        <span>done</span>
+      </div>
+    </div>
   </header>
 
   <noscript>
@@ -21,77 +36,64 @@
 
   <p id="error" class="error" role="alert" hidden></p>
 
-  <form id="add-form" class="add" autocomplete="off">
-    <div class="add-row">
-      <label class="field grow">
-        <span>New task</span>
-        <input id="add-title" type="text" maxlength="200" required placeholder="What needs doing?">
+  <form id="add-form" class="composer" autocomplete="off">
+    <label class="sr-only" for="add-title">New task</label>
+    <input id="add-title" class="composer-input" type="text" maxlength="200" required
+           placeholder="What needs doing?">
+    <div class="composer-row">
+      <fieldset class="chips" aria-label="Priority">
+        <label class="chip chip-low"><input type="radio" name="priority" value="LOW"><span>Low</span></label>
+        <label class="chip chip-medium"><input type="radio" name="priority" value="MEDIUM" checked><span>Medium</span></label>
+        <label class="chip chip-high"><input type="radio" name="priority" value="HIGH"><span>High</span></label>
+      </fieldset>
+      <label class="date">
+        <span class="sr-only">Due date (optional)</span>
+        <input id="add-due" type="date" title="Due date (optional)">
       </label>
-      <label class="field">
-        <span>Priority</span>
-        <select id="add-priority">
-          <option value="LOW">Low</option>
-          <option value="MEDIUM" selected>Medium</option>
-          <option value="HIGH">High</option>
-        </select>
-      </label>
-      <label class="field">
-        <span>Due date</span>
-        <input id="add-due" type="date">
-      </label>
-      <button type="submit" class="primary">Add task</button>
+      <button type="submit" class="add-button" id="add-button">Add task</button>
     </div>
-    <details id="add-notes-box" class="notes-box">
-      <summary>Add notes</summary>
-      <textarea id="add-notes" rows="3" maxlength="2000" aria-label="Notes" placeholder="Details, links, steps..."></textarea>
-    </details>
   </form>
 
-  <div class="toolbar">
-    <div class="filters" role="group" aria-label="Show tasks">
-      <button type="button" data-filter="all" aria-pressed="true">All <span data-count="all"></span></button>
-      <button type="button" data-filter="active" aria-pressed="false">Active <span data-count="active"></span></button>
-      <button type="button" data-filter="done" aria-pressed="false">Done <span data-count="done"></span></button>
+  <nav class="bar" aria-label="Show tasks">
+    <div class="tabs" role="group">
+      <button type="button" data-filter="all" aria-pressed="true">All <b data-count="all">0</b></button>
+      <button type="button" data-filter="active" aria-pressed="false">To do <b data-count="active">0</b></button>
+      <button type="button" data-filter="done" aria-pressed="false">Done <b data-count="done">0</b></button>
     </div>
-    <label class="field inline push">
-      <span>Search</span>
-      <input id="search" type="search" placeholder="Title or notes">
-    </label>
-    <label class="field inline">
-      <span>Sort</span>
-      <select id="sort">
-        <option value="newest">Newest first</option>
-        <option value="oldest">Oldest first</option>
-        <option value="due">Due date</option>
-        <option value="priority">Priority</option>
-        <option value="title">Title (A-Z)</option>
-      </select>
-    </label>
+    <button type="button" id="clear-done" class="link-button" hidden>Clear completed</button>
+  </nav>
+
+  <ul id="list" class="list" aria-live="polite"></ul>
+  <div id="empty" class="empty" hidden>
+    <p id="empty-text">No tasks yet.</p>
   </div>
 
-  <div class="table-wrap">
-    <table class="tasks">
-      <thead>
-        <tr>
-          <th class="col-done"><span class="sr-only">Done</span></th>
-          <th class="col-title">Title</th>
-          <th class="col-priority">Priority</th>
-          <th class="col-due">Due</th>
-          <th class="col-created">Created</th>
-          <th class="col-actions"><span class="sr-only">Actions</span></th>
-        </tr>
-      </thead>
-      <tbody id="rows">
-        <tr class="empty"><td colspan="6">Loading...</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <footer class="bottom">
-    <button type="button" id="clear-done" class="danger-text" disabled>Clear completed</button>
+  <footer class="footer">
+    <span>Press N to add a task. Double-click a task to rename it.</span>
     <span>JSON API: <a href="/api/tasks">/api/tasks</a></span>
   </footer>
 
 </main>
+
+<template id="task-template">
+  <li class="card">
+    <button type="button" class="check" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"></path></svg>
+    </button>
+    <div class="card-body">
+      <p class="title"></p>
+      <input class="title-edit" type="text" maxlength="200" hidden>
+      <p class="notes" hidden></p>
+      <div class="meta">
+        <span class="tag priority"></span>
+        <span class="tag due" hidden></span>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="text-button edit">Edit</button>
+      <button type="button" class="text-button delete">Delete</button>
+    </div>
+  </li>
+</template>
 </body>
 </html>
